@@ -23,13 +23,15 @@ namespace NetTopologySuite.Tests.XUnit
         /// Both lists point at cases by position, so one source of entries is as liable to drift
         /// as the other and they are checked together.
         /// </summary>
-        private static IEnumerable<(string File, int Index, string Description)> AllEntries()
+        private static IEnumerable<(string File, int Index, string Description, CorpusEngine Engine)> AllEntries()
         {
             foreach (var failure in KnownFailures.All)
-                yield return (failure.File, failure.Index, failure.Description);
+                yield return (failure.File, failure.Index, failure.Description, CorpusEngine.Named(failure.Engine));
 
+            // The slow case is held back on the pass that is slow, so its entry is read against
+            // that pass as well.
             foreach (var slow in LongRunningCases.All)
-                yield return (slow.File, slow.Index, slow.Description);
+                yield return (slow.File, slow.Index, slow.Description, CorpusEngine.Default);
         }
 
         [Test]
@@ -50,7 +52,7 @@ namespace NetTopologySuite.Tests.XUnit
                 string[] descriptions;
                 try
                 {
-                    descriptions = XmlCorpusRunner.Descriptions(path);
+                    descriptions = XmlCorpusRunner.Descriptions(path, failure.Engine);
                 }
                 catch (Exception ex)
                 {
@@ -136,7 +138,7 @@ namespace NetTopologySuite.Tests.XUnit
 
                 try
                 {
-                    var tests = new XmlTestController().Load(path);
+                    var tests = new XmlTestController(CorpusEngine.Named(failure.Engine)).Load(path);
                     if (tests == null || failure.Index >= tests.Count)
                         continue;
 
@@ -174,20 +176,25 @@ namespace NetTopologySuite.Tests.XUnit
         public void WriteTable()
         {
             var table = new StringBuilder()
-                .AppendLine("| file | index | description | reason | issue |")
-                .AppendLine("|---|---|---|---|---|");
+                .AppendLine("| pass | file | index | description | reason | issue |")
+                .AppendLine("|---|---|---|---|---|---|");
 
             foreach (var failure in KnownFailures.All)
             {
                 table.AppendLine(
-                    $"| {Cell(failure.File)} | {failure.Index} | {Cell(failure.Description)} "
+                    $"| {Cell(failure.Engine)} | {Cell(failure.File)} | {failure.Index} | {Cell(failure.Description)} "
                     + $"| {Cell(failure.Reason)} | {Cell(failure.Issue)} |");
             }
 
             TestContext.Out.Write(table.ToString());
         }
 
-        private static string Name((string File, int Index, string Description) entry) => $"{entry.File} #{entry.Index}";
+        private static string Name((string File, int Index, string Description, CorpusEngine Engine) entry)
+        {
+            return entry.Engine == CorpusEngine.Default
+                       ? $"{entry.File} #{entry.Index}"
+                       : $"{entry.File} #{entry.Index} [{entry.Engine.Name}]";
+        }
 
         // A pipe anywhere in a cell would start a new column in the rendered table.
         private static string Cell(string value) => value?.Replace("|", "\\|");

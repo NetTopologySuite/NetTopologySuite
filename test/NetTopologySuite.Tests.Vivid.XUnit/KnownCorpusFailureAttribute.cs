@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Open.Topology.TestRunner;
 
 namespace NetTopologySuite.Tests.XUnit
 {
@@ -29,13 +30,20 @@ namespace NetTopologySuite.Tests.XUnit
         /// </param>
         /// <param name="reason">Why the case fails, in one line.</param>
         /// <param name="issue">The issue tracking the investigation.</param>
-        internal KnownCorpusFailureAttribute(string file, int index, string description, string reason, string issue)
+        /// <param name="engine">
+        /// The name of the pass the case fails under, defaulting to the pass that installs this
+        /// library's own defaults. A case that fails under one pass and passes under the other is
+        /// the ordinary situation here, so an entry belongs to a pass rather than to the corpus.
+        /// </param>
+        internal KnownCorpusFailureAttribute(string file, int index, string description, string reason, string issue,
+                                             string engine = "default")
         {
             File = file;
             Index = index;
             Description = description;
             Reason = reason;
             Issue = issue;
+            Engine = engine;
         }
 
         /// <summary>The corpus-relative path, with forward slashes.</summary>
@@ -53,7 +61,13 @@ namespace NetTopologySuite.Tests.XUnit
         /// <summary>The issue tracking the investigation.</summary>
         internal string Issue { get; }
 
-        public override string ToString() => $"{File} #{Index}";
+        /// <summary>The name of the pass the case fails under.</summary>
+        internal string Engine { get; }
+
+        public override string ToString()
+        {
+            return Engine == CorpusEngine.Default.Name ? $"{File} #{Index}" : $"{File} #{Index} [{Engine}]";
+        }
     }
 
     /// <summary>
@@ -73,14 +87,20 @@ namespace NetTopologySuite.Tests.XUnit
                               .GetCustomAttributes<KnownCorpusFailureAttribute>()
                               .ToList());
 
-        private static readonly Lazy<HashSet<(string File, int Index)>> LazyIndex =
-            new Lazy<HashSet<(string File, int Index)>>(
-                () => LazyAll.Value.Select(f => (f.File, f.Index)).ToHashSet());
+        private static readonly Lazy<HashSet<(string File, int Index, string Engine)>> LazyIndex =
+            new Lazy<HashSet<(string File, int Index, string Engine)>>(
+                () => LazyAll.Value.Select(f => (f.File, f.Index, f.Engine)).ToHashSet());
 
         /// <summary>Every declared entry, in declaration order.</summary>
         internal static IReadOnlyList<KnownCorpusFailureAttribute> All => LazyAll.Value;
 
-        /// <summary>Whether the case at <paramref name="index"/> of <paramref name="file"/> is declared.</summary>
-        internal static bool IsKnown(string file, int index) => LazyIndex.Value.Contains((file, index));
+        /// <summary>
+        /// Whether the case at <paramref name="index"/> of <paramref name="file"/> is declared for
+        /// the pass <paramref name="engine"/> installs.
+        /// </summary>
+        internal static bool IsKnown(string file, int index, CorpusEngine engine)
+        {
+            return LazyIndex.Value.Contains((file, index, engine.Name));
+        }
     }
 }
