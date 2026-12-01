@@ -35,12 +35,20 @@ namespace Open.Topology.TestRunner
         private readonly PrecisionModel _pm;
         private readonly IGeometryOperation _geometryOperation;
         private readonly IResultMatcher _resultMatcher;
+        private readonly CorpusEngine _engine;
 
         private MultiFormatReader _objReader;
 
         public XmlTestFactory(PrecisionModel pm, IGeometryOperation geometryOperation, IResultMatcher resultMatcher)
+            : this(pm, geometryOperation, resultMatcher, CorpusEngine.Default)
+        {
+        }
+
+        public XmlTestFactory(PrecisionModel pm, IGeometryOperation geometryOperation, IResultMatcher resultMatcher,
+                              CorpusEngine engine)
         {
             _pm = pm;
+            _engine = engine ?? CorpusEngine.Default;
             //ObjGeometryFactory = gs.CreateGeometryFactory();
 
             // Refused here rather than tolerated: without an operation there is nothing to ask
@@ -127,7 +135,8 @@ namespace Open.Topology.TestRunner
                 CoordinateArraySequenceFactory.Instance,
                 _pm,
                 -1,
-                GeometryOverlay.Legacy,
+                _engine.Overlay,
+                _engine.Relate,
                 new CoordinateEqualityComparer());
             _objReader = new MultiFormatReader(gs);
 

@@ -35,6 +35,11 @@ namespace Open.Topology.TestRunner
 
         private XmlTestFactory    m_objFactory   = null;
 
+        // The pass this document belongs to: the implementations it installs decide the
+        // outcome of 130 corpus cases, so a document has to carry the pair rather than
+        // assume one.
+        private readonly CorpusEngine _engine;
+
         private string m_strTestWorkspace        = null;
 
         #endregion
@@ -42,8 +47,14 @@ namespace Open.Topology.TestRunner
         #region Constructors and Destructor
 
         public XmlTestDocument()
+            : this(CorpusEngine.Default)
+        {
+        }
+
+        public XmlTestDocument(CorpusEngine engine)
         {
             m_listarrTests = new ArrayList();
+            _engine = engine ?? CorpusEngine.Default;
         }
 
         #endregion
@@ -242,7 +253,7 @@ namespace Open.Topology.TestRunner
                     }
                 }
 
-                m_objFactory   = new XmlTestFactory(pm, geometryOperation, resultMatcher);
+                m_objFactory   = new XmlTestFactory(pm, geometryOperation, resultMatcher, _engine);
                 m_listCurTests = new XmlTestCollection();
 
                 m_listCurTests.Name = strTestDescription;
