@@ -28,10 +28,8 @@ namespace NetTopologySuite.Tests.XUnit
             foreach (var failure in KnownFailures.All)
                 yield return (failure.File, failure.Index, failure.Description, CorpusEngine.Named(failure.Engine));
 
-            // The slow case is held back on the pass that is slow, so its entry is read against
-            // that pass as well.
             foreach (var slow in LongRunningCases.All)
-                yield return (slow.File, slow.Index, slow.Description, CorpusEngine.Default);
+                yield return (slow.File, slow.Index, slow.Description, CorpusEngine.Named(slow.Engine));
         }
 
         [Test]

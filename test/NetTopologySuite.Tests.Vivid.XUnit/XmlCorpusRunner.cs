@@ -119,10 +119,10 @@ namespace NetTopologySuite.Tests.XUnit
                     // the category the CI filter already excludes, so that a run without that
                     // filter still executes it. See LongRunningCasesList.cs.
                     //
-                    // Only on the pass that is slow: the one case held back costs 190 s under the
-                    // legacy overlay and 3 s under NG, so holding the NG copy back too would
-                    // exclude a case that the pass runs in no time.
-                    if (engine == CorpusEngine.Default && LongRunningCases.IsLongRunning(relative, i))
+                    // Which pass a case is slow on is part of the entry, because the cost can
+                    // belong to the implementation rather than to the case: the one entry today
+                    // costs 190 s under the legacy overlay and 3 s under NG.
+                    if (LongRunningCases.IsLongRunning(relative, i, engine))
                         data.SetCategory("LongRunning");
 
                     yield return data;

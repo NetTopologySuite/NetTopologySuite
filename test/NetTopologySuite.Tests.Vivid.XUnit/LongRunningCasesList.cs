@@ -9,6 +9,10 @@
 // at a case that has since moved: KnownFailuresTests compares it against the case actually
 // sitting at that index and fails if a file has drifted underneath the list.
 //
+// An entry also names the pass it is slow on, defaulting to the pass that installs this library's
+// own defaults. The entry below is one of those: the same case costs 3 s under NG, so the NG copy
+// runs in CI rather than being held back with it.
+//
 using NetTopologySuite.Tests.XUnit;
 
 [assembly: LongRunningCorpusCase(
