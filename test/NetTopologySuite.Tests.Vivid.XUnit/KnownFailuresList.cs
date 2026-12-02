@@ -10,6 +10,10 @@
 // fails now. 134 of the 164 are a difference between the legacy implementations this library
 // installs by default and the NG ones, not a defect in either; the two groups below say which.
 //
+// The corpus also runs a second time under the NG implementations, and that pass declares its
+// own failures in NgKnownFailuresList.cs. Whatever an entry here says about NG is checked there
+// rather than asserted: 134 of these cases pass on that pass, and 30 fail on both.
+//
 // The index is the position of the case within the collection loaded for that file, which is the
 // number the test name carries. The description is stored so that an entry cannot go on pointing
 // at a case that has since moved: KnownFailuresTests compares it against the case actually sitting

@@ -39,15 +39,31 @@ namespace NetTopologySuite.Tests.XUnit
         // share: were two fixtures ever to run in parallel, one would hand the other a collection
         // belonging to a different file, and the wrong case would run without anything failing.
         [ThreadStatic] private static string _loadedFile;
+        [ThreadStatic] private static CorpusEngine _loadedEngine;
         [ThreadStatic] private static XmlTestCollection _loadedTests;
 
+        // The corpus never states which implementation it expects, and for 130 of its cases the
+        // answer differs between the two. Running it under both is what turns that statement into
+        // something the suite checks: an entry in the known-failure list saying "passes under NG"
+        // is otherwise only a claim about a measurement nobody repeats.
+        private static readonly CorpusEngine[] Passes = { CorpusEngine.Default, CorpusEngine.NG };
+
         protected static IEnumerable<TestCaseData> CasesIn(string location)
+        {
+            foreach (var engine in Passes)
+            {
+                foreach (var data in CasesIn(location, engine))
+                    yield return data;
+            }
+        }
+
+        private static IEnumerable<TestCaseData> CasesIn(string location, CorpusEngine engine)
         {
             string directory = Path.Combine(CorpusDirectory.Location, Path.Combine(location.Split('/')));
             if (!Directory.Exists(directory))
             {
-                yield return new TestCaseData(directory, (int)Missing.EmptyLocation)
-                    .SetName($"{location} - directory not found");
+                yield return Case(directory, (int)Missing.EmptyLocation, engine)
+                    .SetName(Decorate($"{location} - directory not found", engine));
                 yield break;
             }
 
@@ -65,7 +81,7 @@ namespace NetTopologySuite.Tests.XUnit
                 string failure = null;
                 try
                 {
-                    descriptions = Descriptions(file);
+                    descriptions = Descriptions(file, engine);
                 }
                 catch (Exception ex)
                 {
@@ -74,8 +90,8 @@ namespace NetTopologySuite.Tests.XUnit
 
                 if (failure != null || descriptions == null)
                 {
-                    yield return new TestCaseData(file, (int)Missing.Unreadable)
-                        .SetName(TestName(relative, (int)Missing.Unreadable, failure ?? "the document could not be loaded"));
+                    yield return Case(file, (int)Missing.Unreadable, engine)
+                        .SetName(TestName(relative, (int)Missing.Unreadable, failure ?? "the document could not be loaded", engine));
                     continue;
                 }
 
@@ -84,25 +100,29 @@ namespace NetTopologySuite.Tests.XUnit
                 // silence at file level that this change removes at directory level.
                 if (descriptions.Length == 0)
                 {
-                    yield return new TestCaseData(file, (int)Missing.NoCase)
-                        .SetName(TestName(relative, (int)Missing.NoCase, "no runnable case"));
+                    yield return Case(file, (int)Missing.NoCase, engine)
+                        .SetName(TestName(relative, (int)Missing.NoCase, "no runnable case", engine));
                     continue;
                 }
 
                 for (int i = 0; i < descriptions.Length; i++)
                 {
-                    var data = new TestCaseData(file, i).SetName(TestName(relative, i, descriptions[i]));
+                    var data = Case(file, i, engine).SetName(TestName(relative, i, descriptions[i], engine));
 
                     // Known failures stay discoverable and keep their name, but carry the category
                     // the CI filter already excludes, so the suite stays green while they are
-                    // investigated one at a time. See KnownFailuresList.cs.
-                    if (KnownFailures.IsKnown(relative, i))
+                    // investigated one at a time. See KnownFailuresList.cs and NgKnownFailuresList.cs.
+                    if (KnownFailures.IsKnown(relative, i, engine))
                         data.SetCategory("FailureCase");
 
                     // A case slow enough to dominate the suite is held back the same way, under
                     // the category the CI filter already excludes, so that a run without that
                     // filter still executes it. See LongRunningCasesList.cs.
-                    if (LongRunningCases.IsLongRunning(relative, i))
+                    //
+                    // Which pass a case is slow on is part of the entry, because the cost can
+                    // belong to the implementation rather than to the case: the one entry today
+                    // costs 190 s under the legacy overlay and 3 s under NG.
+                    if (LongRunningCases.IsLongRunning(relative, i, engine))
                         data.SetCategory("LongRunning");
 
                     yield return data;
@@ -111,12 +131,30 @@ namespace NetTopologySuite.Tests.XUnit
 
             if (!any)
             {
-                yield return new TestCaseData(directory, (int)Missing.EmptyLocation)
-                    .SetName($"{location} - no corpus file");
+                yield return Case(directory, (int)Missing.EmptyLocation, engine)
+                    .SetName(Decorate($"{location} - no corpus file", engine));
             }
         }
 
-        protected static void RunCase(string file, int index)
+        /// <summary>
+        /// The NG pass carries its own category, so that a run can take the pass this library's
+        /// defaults give its users and leave the other one out with a single filter token.
+        /// </summary>
+        private static TestCaseData Case(string file, int index, CorpusEngine engine)
+        {
+            var data = new TestCaseData(file, index, engine);
+            if (engine != CorpusEngine.Default)
+                data.SetCategory("NGEngine");
+
+            return data;
+        }
+
+        private static string Decorate(string name, CorpusEngine engine)
+        {
+            return engine == CorpusEngine.Default ? name : $"{name} [{engine.Name}]";
+        }
+
+        protected static void RunCase(string file, int index, CorpusEngine engine)
         {
             if (index == (int)Missing.EmptyLocation)
                 Assert.Fail($"'{file}' holds no corpus file to run.");
@@ -127,7 +165,7 @@ namespace NetTopologySuite.Tests.XUnit
             if (index == (int)Missing.NoCase)
                 Assert.Ignore($"'{Relative(file)}' loaded, but contributed no case to run.");
 
-            var tests = Load(file);
+            var tests = Load(file, engine);
             Assert.That(tests, Is.Not.Null, $"'{Relative(file)}' could not be loaded.");
             Assert.That(index, Is.LessThan(tests.Count),
                 $"'{Relative(file)}' holds {tests.Count} case(s), so index {index} is out of range.");
@@ -142,13 +180,14 @@ namespace NetTopologySuite.Tests.XUnit
                             : $"Case failed: {test.Description}{Environment.NewLine}{test.Thrown}");
         }
 
-        private static XmlTestCollection Load(string file)
+        private static XmlTestCollection Load(string file, CorpusEngine engine)
         {
-            if (_loadedFile == file)
+            if (_loadedFile == file && _loadedEngine == engine)
                 return _loadedTests;
 
-            _loadedTests = new XmlTestController().Load(file);
+            _loadedTests = new XmlTestController(engine).Load(file);
             _loadedFile = file;
+            _loadedEngine = engine;
             return _loadedTests;
         }
 
@@ -160,12 +199,12 @@ namespace NetTopologySuite.Tests.XUnit
         /// contributes one entry per contained "test" element; deriving the count from the
         /// markup would misalign the index used to execute the case.
         /// </summary>
-        internal static string[] Descriptions(string file)
+        internal static string[] Descriptions(string file, CorpusEngine engine)
         {
             // XmlTestDocument reports a document it could not parse by returning false, which
             // reaches here as a null collection. A file the runner simply has no operation for
             // loads fine and comes back empty, and the two deserve different verdicts.
-            var tests = Load(file);
+            var tests = Load(file, engine);
             if (tests == null)
                 return null;
 
@@ -181,7 +220,7 @@ namespace NetTopologySuite.Tests.XUnit
             return Path.GetRelativePath(CorpusDirectory.Location, file).Replace(Path.DirectorySeparatorChar, '/');
         }
 
-        private static string TestName(string relative, int index, string description)
+        private static string TestName(string relative, int index, string description, CorpusEngine engine)
         {
             string position;
             switch (index)
@@ -193,9 +232,10 @@ namespace NetTopologySuite.Tests.XUnit
             }
 
             string summary = Summarize(description);
-            return summary.Length == 0
-                ? $"{relative} {position}"
-                : $"{relative} {position} - {summary}";
+            return Decorate(summary.Length == 0
+                                ? $"{relative} {position}"
+                                : $"{relative} {position} - {summary}",
+                            engine);
         }
 
         /// <summary>

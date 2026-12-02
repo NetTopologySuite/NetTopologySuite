@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Open.Topology.TestRunner;
 
 namespace NetTopologySuite.Tests.XUnit
 {
@@ -32,13 +33,21 @@ namespace NetTopologySuite.Tests.XUnit
         /// </param>
         /// <param name="seconds">Roughly how long the case took when the entry was written.</param>
         /// <param name="reason">What makes it slow, in one line.</param>
-        internal LongRunningCorpusCaseAttribute(string file, int index, string description, int seconds, string reason)
+        /// <param name="engine">
+        /// The name of the pass the case is slow on, defaulting to the pass that installs this
+        /// library's own defaults. What makes a case slow can be the implementation installed
+        /// rather than the case itself: the one entry here costs 190 s under the legacy overlay
+        /// and 3 s under NG, so holding it back on both passes would hold back a run of no cost.
+        /// </param>
+        internal LongRunningCorpusCaseAttribute(string file, int index, string description, int seconds, string reason,
+                                                string engine = "default")
         {
             File = file;
             Index = index;
             Description = description;
             Seconds = seconds;
             Reason = reason;
+            Engine = engine;
         }
 
         /// <summary>The corpus-relative path, with forward slashes.</summary>
@@ -56,7 +65,13 @@ namespace NetTopologySuite.Tests.XUnit
         /// <summary>What makes the case slow, in one line.</summary>
         internal string Reason { get; }
 
-        public override string ToString() => $"{File} #{Index}";
+        /// <summary>The name of the pass the case is slow on.</summary>
+        internal string Engine { get; }
+
+        public override string ToString()
+        {
+            return Engine == CorpusEngine.Default.Name ? $"{File} #{Index}" : $"{File} #{Index} [{Engine}]";
+        }
     }
 
     /// <summary>
@@ -74,14 +89,20 @@ namespace NetTopologySuite.Tests.XUnit
                               .GetCustomAttributes<LongRunningCorpusCaseAttribute>()
                               .ToList());
 
-        private static readonly Lazy<HashSet<(string File, int Index)>> LazyIndex =
-            new Lazy<HashSet<(string File, int Index)>>(
-                () => LazyAll.Value.Select(c => (c.File, c.Index)).ToHashSet());
+        private static readonly Lazy<HashSet<(string File, int Index, string Engine)>> LazyIndex =
+            new Lazy<HashSet<(string File, int Index, string Engine)>>(
+                () => LazyAll.Value.Select(c => (c.File, c.Index, c.Engine)).ToHashSet());
 
         /// <summary>Every declared entry, in declaration order.</summary>
         internal static IReadOnlyList<LongRunningCorpusCaseAttribute> All => LazyAll.Value;
 
-        /// <summary>Whether the case at <paramref name="index"/> of <paramref name="file"/> is declared.</summary>
-        internal static bool IsLongRunning(string file, int index) => LazyIndex.Value.Contains((file, index));
+        /// <summary>
+        /// Whether the case at <paramref name="index"/> of <paramref name="file"/> is declared for
+        /// the pass <paramref name="engine"/> installs.
+        /// </summary>
+        internal static bool IsLongRunning(string file, int index, CorpusEngine engine)
+        {
+            return LazyIndex.Value.Contains((file, index, engine.Name));
+        }
     }
 }

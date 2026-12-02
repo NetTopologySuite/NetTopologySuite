@@ -14,9 +14,14 @@ namespace Open.Topology.TestRunner
         private readonly XmlTestDocument  m_objCurrentDoc = null;
 
         public XmlTestController()
+            : this(CorpusEngine.Default)
+        {
+        }
+
+        public XmlTestController(CorpusEngine engine)
         {
             m_listFileNames = new StringCollection();
-            m_objCurrentDoc = new XmlTestDocument();
+            m_objCurrentDoc = new XmlTestDocument(engine);
         }
 
         public StringCollection FileNames => m_listFileNames;
