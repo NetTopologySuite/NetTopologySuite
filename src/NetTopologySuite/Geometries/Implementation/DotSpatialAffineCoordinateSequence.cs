@@ -40,7 +40,7 @@ namespace NetTopologySuite.Geometries.Implementation
                 _m = new double[coordinates.Count];
             }
 
-            var xy = MemoryMarshal.Cast<double, XYStruct>(_xy);
+            var xy = MemoryMarshal.Cast<double, XYStruct>(_xy.AsSpan());
             using (var coordinatesEnumerator = coordinates.GetEnumerator())
             {
                 for (int i = 0; i < xy.Length; i++)
@@ -152,7 +152,7 @@ namespace NetTopologySuite.Geometries.Implementation
                     _m = new double[Count];
                 }
 
-                var xy = MemoryMarshal.Cast<double, XYStruct>(_xy);
+                var xy = MemoryMarshal.Cast<double, XYStruct>(_xy.AsSpan());
                 for (int i = 0; i < xy.Length; i++)
                 {
                     xy[i].X = coordSeq.GetX(i);
@@ -411,7 +411,7 @@ namespace NetTopologySuite.Geometries.Implementation
         public override CoordinateSequence Reversed()
         {
             double[] xy = (double[])_xy.Clone();
-            MemoryMarshal.Cast<double, XYStruct>(xy).Reverse();
+            MemoryMarshal.Cast<double, XYStruct>(xy.AsSpan()).Reverse();
 
             double[] z = (double[])_z?.Clone();
             new Span<double>(z).Reverse();

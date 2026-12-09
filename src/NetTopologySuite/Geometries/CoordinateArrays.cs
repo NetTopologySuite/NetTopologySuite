@@ -118,6 +118,10 @@ namespace NetTopologySuite.Geometries
         /// <param name="dimension"></param>
         /// <param name="measures"></param>
         /// <returns>Input array or copy created if required to enforce consistency.</returns>
+#if NET5_0_OR_GREATER
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode",
+            Justification = "The array element type is always a Coordinate subclass, i.e. a reference type, so the array type can always be created without dynamic code.")]
+#endif
         public static Coordinate[] EnforceConsistency(Coordinate[] array, int dimension, int measures)
         {
             var sample = Coordinates.Create(dimension, measures);
