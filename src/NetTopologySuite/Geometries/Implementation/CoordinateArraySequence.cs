@@ -137,10 +137,6 @@ namespace NetTopologySuite.Geometries.Implementation
         /// </summary>
         /// <param name="array">array containing consistent coordinate instances</param>
         [Obsolete("It is the clients responsibility to provide consistent arrays")]
-#if NET5_0_OR_GREATER
-        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode",
-            Justification = "The array element type is always a Coordinate subclass, i.e. a reference type, so the array type can always be created without dynamic code.")]
-#endif
         protected Coordinate[] EnforceArrayConsistency(Coordinate[] array)
         {
             var sample = CreateCoordinate();
@@ -161,7 +157,7 @@ namespace NetTopologySuite.Geometries.Implementation
                 return array;
             }
 
-            var copy = (Coordinate[])Array.CreateInstance(type, array.Length);
+            var copy = CoordinateArrays.CreateCoordinateArray(type, array.Length);
             for (int i = 0; i < copy.Length; i++)
             {
                 var coordinate = array[i];

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using NetTopologySuite.Mathematics;
 
@@ -118,10 +119,6 @@ namespace NetTopologySuite.Geometries
         /// <param name="dimension"></param>
         /// <param name="measures"></param>
         /// <returns>Input array or copy created if required to enforce consistency.</returns>
-#if NET5_0_OR_GREATER
-        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode",
-            Justification = "The array element type is always a Coordinate subclass, i.e. a reference type, so the array type can always be created without dynamic code.")]
-#endif
         public static Coordinate[] EnforceConsistency(Coordinate[] array, int dimension, int measures)
         {
             var sample = Coordinates.Create(dimension, measures);
@@ -142,8 +139,7 @@ namespace NetTopologySuite.Geometries
             }
             else
             {
-                var coordinateType = sample.GetType();
-                var copy = (Coordinate[])Array.CreateInstance(coordinateType, array.Length);
+                var copy = CreateCoordinateArray(type, array.Length);
                 for (int i = 0; i < copy.Length; i++)
                 {
                     var coordinate = array[i];
@@ -160,6 +156,20 @@ namespace NetTopologySuite.Geometries
                 }
                 return copy;
             }
+        }
+
+        /// <summary>
+        /// Creates an array whose element type is <paramref name="elementType"/>, the runtime type of a coordinate.
+        /// </summary>
+#if NET5_0_OR_GREATER
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode",
+            Justification = "Callers pass the runtime type of an existing Coordinate instance, i.e. a constructed reference type. " +
+                            "NativeAOT builds arrays of reference types at runtime from the shared canonical (__Canon) array template, so no dynamic code is required.")]
+#endif
+        internal static Coordinate[] CreateCoordinateArray(Type elementType, int length)
+        {
+            Debug.Assert(!elementType.IsValueType, "Coordinate arrays must have a reference element type.");
+            return (Coordinate[])Array.CreateInstance(elementType, length);
         }
 
         /// <summary>
