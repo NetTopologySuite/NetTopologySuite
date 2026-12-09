@@ -340,6 +340,11 @@ namespace NetTopologySuite.Index.Quadtree
                 _syncRoot = new object();
             }
 
+            // Only invoked by ISerializable-based serializers (e.g. BinaryFormatter), which are neither trimming- nor AOT-compatible.
+#if NET7_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("ISerializable-based deserialization (e.g. BinaryFormatter) is not compatible with trimming.")]
+            [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("ISerializable-based deserialization (e.g. BinaryFormatter) is not compatible with Native AOT.")]
+#endif
             internal SynchonizedList(SerializationInfo info, StreamingContext context)
             {
                 string itemsTypeName = (string)info.GetValue("_itemsType", typeof(string));
