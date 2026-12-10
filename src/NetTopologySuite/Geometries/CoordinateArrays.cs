@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using NetTopologySuite.Mathematics;
 
@@ -138,8 +139,7 @@ namespace NetTopologySuite.Geometries
             }
             else
             {
-                var coordinateType = sample.GetType();
-                var copy = (Coordinate[])Array.CreateInstance(coordinateType, array.Length);
+                var copy = CreateCoordinateArray(type, array.Length);
                 for (int i = 0; i < copy.Length; i++)
                 {
                     var coordinate = array[i];
@@ -156,6 +156,20 @@ namespace NetTopologySuite.Geometries
                 }
                 return copy;
             }
+        }
+
+        /// <summary>
+        /// Creates an array whose element type is <paramref name="elementType"/>, the runtime type of a coordinate.
+        /// </summary>
+#if NET5_0_OR_GREATER
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AotAnalysis", "IL3050:RequiresDynamicCode",
+            Justification = "Callers pass the runtime type of an existing Coordinate instance, i.e. a constructed reference type. " +
+                            "NativeAOT builds arrays of reference types at runtime from the shared canonical (__Canon) array template, so no dynamic code is required.")]
+#endif
+        internal static Coordinate[] CreateCoordinateArray(Type elementType, int length)
+        {
+            Debug.Assert(!elementType.IsValueType, "Coordinate arrays must have a reference element type.");
+            return (Coordinate[])Array.CreateInstance(elementType, length);
         }
 
         /// <summary>

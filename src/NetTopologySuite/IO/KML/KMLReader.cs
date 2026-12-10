@@ -380,11 +380,11 @@ namespace NetTopologySuite.IO.KML
                 switch (firstParsedType)
                 {
                     case POINT:
-                        return geometryFactory.CreateMultiPoint(PrepareTypedArray<Point>(geometries, typeof(Point)));
+                        return geometryFactory.CreateMultiPoint(PrepareTypedArray<Point>(geometries));
                     case LINESTRING:
-                        return geometryFactory.CreateMultiLineString(PrepareTypedArray<LineString>(geometries, typeof(LineString)));
+                        return geometryFactory.CreateMultiLineString(PrepareTypedArray<LineString>(geometries));
                     case POLYGON:
-                        return geometryFactory.CreateMultiPolygon(PrepareTypedArray<Polygon>(geometries, typeof(Polygon)));
+                        return geometryFactory.CreateMultiPolygon(PrepareTypedArray<Polygon>(geometries));
                     default:
                         return geometryFactory.CreateGeometryCollection(geometries.ToArray());
                 }
@@ -455,10 +455,9 @@ namespace NetTopologySuite.IO.KML
             throw new ParseException(string.Format(template, parameters));
         }
 
-        private static T[] PrepareTypedArray<T>(List<Geometry> geometryList, Type geomClass) where T : Geometry
+        private static T[] PrepareTypedArray<T>(List<Geometry> geometryList) where T : Geometry
         {
-
-            var res = (T[]) Array.CreateInstance(geomClass, geometryList.Count);
+            var res = new T[geometryList.Count];
             for (int i = 0; i < geometryList.Count; i++)
                 res[i] = (T) geometryList[i];
             return res;

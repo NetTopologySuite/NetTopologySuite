@@ -157,7 +157,7 @@ namespace NetTopologySuite.Geometries.Implementation
                 return array;
             }
 
-            var copy = (Coordinate[])Array.CreateInstance(type, array.Length);
+            var copy = CoordinateArrays.CreateCoordinateArray(type, array.Length);
             for (int i = 0; i < copy.Length; i++)
             {
                 var coordinate = array[i];

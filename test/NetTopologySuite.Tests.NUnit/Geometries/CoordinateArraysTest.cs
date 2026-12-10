@@ -183,6 +183,36 @@ namespace NetTopologySuite.Tests.NUnit.Geometries
             Assert.AreNotSame(array[1], @fixed[1]) ; // processing needed to CoordinateXYZ
         }
 
+        [TestCase(2, 0)]
+        [TestCase(3, 0)]
+        [TestCase(3, 1)]
+        [TestCase(4, 1)]
+        [TestCase(5, 1)]
+        public void TestEnforceConsistencyCreatesCovariantArray(int dimension, int measures)
+        {
+            var sample = Coordinates.Create(dimension, measures);
+            var array = new Coordinate[] { new Coordinate(1, 2), new CoordinateZ(3, 4, 5) };
+
+            var consistent = CoordinateArrays.EnforceConsistency(array, dimension, measures);
+
+            Assert.That(consistent.GetType(), Is.EqualTo(sample.GetType().MakeArrayType()));
+            Assert.That(consistent, Has.All.Matches<Coordinate>(c => c.GetType() == sample.GetType()));
+        }
+
+        [Test]
+        public void TestCreateCoordinateArraySupportsCustomCoordinateSubtype()
+        {
+            var coordinates = CoordinateArrays.CreateCoordinateArray(typeof(CustomCoordinate), 2);
+            coordinates[0] = new CustomCoordinate();
+
+            Assert.That(coordinates, Is.TypeOf<CustomCoordinate[]>());
+            Assert.That(coordinates[0], Is.TypeOf<CustomCoordinate>());
+        }
+
+        private sealed class CustomCoordinate : Coordinate
+        {
+        }
+
         private static void CheckCoordinateAt(Coordinate[] seq1, int pos1,
                                               Coordinate[] seq2, int pos2)
         {
