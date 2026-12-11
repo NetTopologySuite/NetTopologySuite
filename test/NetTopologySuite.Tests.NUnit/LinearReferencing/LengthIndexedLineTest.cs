@@ -154,6 +154,59 @@ namespace NetTopologySuite.Tests.NUnit.LinearReferencing
             Assert.IsTrue(double.IsNaN(projPt.Z));
         }
 
+        /// <summary>
+        /// Tests that m values are interpolated
+        /// </summary>
+        [TestCase("LINESTRING ZM (0 0 0 0, 10 10 10 20)", 5)]
+        [TestCase("LINESTRING M (0 0 0, 10 10 20)", double.NaN)]
+        public void TestComputeM(string wkt, double expectedZ)
+        {
+            var linearGeom = Read(wkt);
+            var indexedLine = new LengthIndexedLine(linearGeom);
+            double projIndex = indexedLine.Project(new Coordinate(5, 5));
+            var projPt = indexedLine.ExtractPoint(projIndex);
+            Assert.That(projPt, Is.InstanceOf<CoordinateZM>());
+            Assert.That(projPt.Z, Is.EqualTo(expectedZ));
+            Assert.That(projPt.M, Is.EqualTo(10));
+        }
+
+        /// <summary>
+        /// Tests that if the input does not have m values, neither does the output.
+        /// </summary>
+        [TestCase("LINESTRING (0 0 0, 10 10 10)")]
+        [TestCase("LINESTRING (0 0, 10 10)")]
+        public void TestComputeMNotAdded(string wkt)
+        {
+            var linearGeom = Read(wkt);
+            var indexedLine = new LengthIndexedLine(linearGeom);
+            double projIndex = indexedLine.Project(new Coordinate(5, 5));
+            Assert.That(indexedLine.ExtractPoint(projIndex), Is.TypeOf<CoordinateZ>());
+
+            var seq = ((LineString)indexedLine.ExtractLine(2, projIndex)).CoordinateSequence;
+            Assert.That(seq.Measures, Is.EqualTo(0));
+        }
+
+        /// <summary>
+        /// Tests that the interpolated end points of an extracted line keep their m values
+        /// </summary>
+        [Test]
+        public void TestExtractLineComputeM()
+        {
+            var linearGeom = Read("LINESTRING ZM (0 0 0 0, 10 0 0 10, 20 0 0 20)");
+            var indexedLine = new LengthIndexedLine(linearGeom);
+
+            var seq = ((LineString)indexedLine.ExtractLine(5, 15)).CoordinateSequence;
+            Assert.That(seq.Measures, Is.EqualTo(1));
+            Assert.That(seq.GetM(0), Is.EqualTo(5));
+            Assert.That(seq.GetM(1), Is.EqualTo(10));
+            Assert.That(seq.GetM(2), Is.EqualTo(15));
+
+            seq = ((LineString)indexedLine.ExtractLine(2, 4)).CoordinateSequence;
+            Assert.That(seq.Measures, Is.EqualTo(1));
+            Assert.That(seq.GetM(0), Is.EqualTo(2));
+            Assert.That(seq.GetM(1), Is.EqualTo(4));
+        }
+
         private void CheckExtractLine(string wkt, double start, double end, string expected)
         {
             var linearGeom = Read(wkt);
