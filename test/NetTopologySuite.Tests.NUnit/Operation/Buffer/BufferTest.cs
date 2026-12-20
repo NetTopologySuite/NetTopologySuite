@@ -919,6 +919,22 @@ namespace NetTopologySuite.Tests.NUnit.Operation.Buffer
         }
 
         /// <summary>
+        /// Tests a buffer-by-zero case which revealed a bug in the DepthSegment comparator.
+        /// </summary>
+        /// <remarks>
+        /// See <see href="https://github.com/locationtech/jts/issues/1131"/>
+        /// and <see href="https://github.com/NetTopologySuite/NetTopologySuite/issues/912"/>.
+        /// </remarks>
+        [Test]
+        public void TestBufferByZeroKeepsAllElements()
+        {
+            CheckBuffer(
+                "MULTIPOLYGON (((24 95.239, 24 96, 24 99, 24.816 99, 24 95.239)), ((3 90, 3 93, 3 96, 3 99, 21 99, 21 96, 21 93, 21 90, 3 90)))",
+                0,
+                "MULTIPOLYGON (((24 95.239, 24 96, 24 99, 24.816 99, 24 95.239)), ((3 90, 3 93, 3 96, 3 99, 21 99, 21 96, 21 93, 21 90, 3 90)))");
+        }
+
+        /// <summary>
         /// Checks that a CCW ring generates a correct buffer.
         /// </summary>
         /// <remarks>
