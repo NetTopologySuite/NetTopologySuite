@@ -264,6 +264,11 @@ namespace NetTopologySuite.Operation.RelateNG
         public void AddPointOnGeometry(bool isA, Location locTarget, Dimension dimTarget, Coordinate pt)
         {
             UpdateDim(isA, Location.Interior, locTarget, Dimension.P);
+
+            //-- if target is empty, there is no further topology
+            if (GetGeometry(!isA).IsEmpty)
+                return;
+
             switch (dimTarget)
             {
                 case Dimension.P:
@@ -305,6 +310,10 @@ namespace NetTopologySuite.Operation.RelateNG
         {
             //-- record topology at line end point
             UpdateDim(isLineA, locLineEnd, locTarget, Dimension.P);
+
+            //-- if target is empty, there is no further topology
+            if (GetGeometry(!isLineA).IsEmpty)
+                return;
 
             //-- Line and Area targets may have additional topology
             switch (dimTarget)
