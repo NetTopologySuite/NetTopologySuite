@@ -74,7 +74,39 @@ namespace NetTopologySuite.Tests.NUnit.Operation.Buffer
         {
             var ds0 = DepthSeg(146.268, -8.42361, 146.263, -8.3875);
             var ds1 = DepthSeg(146.269, -8.42889, 146.268, -8.42361);
+            CheckCompare(ds0, ds1, 1);
+        }
+
+        [Test]
+        public void TestCompareHorizontal()
+        {
+            var ds0 = DepthSeg(1, 1, 1, 1);
+            var ds1 = DepthSeg(0, 1, 1, 1);
+            CheckCompare(ds0, ds1, 1);
+        }
+
+        [Test]
+        public void TestCompareSameMinX()
+        {
+            var ds0 = DepthSeg(24.0, 96.0, 24.0, 99.0);
+            var ds1 = DepthSeg(24.0, 95.239, 24.816, 99.0);
             CheckCompare(ds0, ds1, -1);
+        }
+
+        [Test]
+        public void TestCompareTouchingAndRight()
+        {
+            var ds0 = DepthSeg(31, 20, 41, 29);
+            var ds1 = DepthSeg(43, 17, 31, 20);
+            CheckCompare(ds0, ds1, 1);
+        }
+
+        [Test]
+        public void TestCompareTouchingAndLeft()
+        {
+            var ds0 = DepthSeg(806, 480, 804, 482);
+            var ds1 = DepthSeg(804, 479, 806, 480);
+            CheckCompare(ds0, ds1, 1);
         }
 
         [Test]
@@ -82,6 +114,41 @@ namespace NetTopologySuite.Tests.NUnit.Operation.Buffer
         {
             var ds0 = DepthSeg(1, 1, 2, 2);
             CheckCompare(ds0, ds0, 0);
+        }
+
+        [Test]
+        public void TestTransitiveHorizontal()
+        {
+            CheckTransitive(
+                DepthSeg(590, 320, 589, 320),
+                DepthSeg(589, 320, 575, 332),
+                DepthSeg(582, 320, 589, 320));
+        }
+
+        [Test]
+        public void TestTransitiveLeftTwoUp()
+        {
+            CheckTransitive(
+                DepthSeg(930, 570, 921, 602),
+                DepthSeg(930, 570, 922, 573),
+                DepthSeg(922, 557, 930, 570));
+        }
+
+        private static void CheckTransitive(
+            SubgraphDepthLocater.DepthSegment dsA,
+            SubgraphDepthLocater.DepthSegment dsB,
+            SubgraphDepthLocater.DepthSegment dsC)
+        {
+            Assert.That(dsA.IsUpward);
+            Assert.That(dsB.IsUpward);
+            Assert.That(dsC.IsUpward);
+
+            int compAB = dsA.CompareTo(dsB);
+            int compBC = dsB.CompareTo(dsC);
+            int compAC = dsA.CompareTo(dsC);
+
+            Assert.That(compBC, Is.EqualTo(compAB), "BC not equal to AB");
+            Assert.That(compAC, Is.EqualTo(compAB), "Comparison is not transitive");
         }
 
         private void CheckCompare(

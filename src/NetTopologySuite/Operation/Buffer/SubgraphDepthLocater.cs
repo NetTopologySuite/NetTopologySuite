@@ -156,7 +156,11 @@ namespace NetTopologySuite.Operation.Buffer
 
             /// <summary>
             /// A comparison operation
-            /// which orders segments left to right.
+            /// which orders segments left to right
+            /// along some horizontal line.
+            /// If segments don't touch the same line,
+            /// or touch at the same point,
+            /// they are compared in their Y extent.
             /// </summary>
             /// <remarks>
             /// Assumes the segments are normalized.
@@ -167,50 +171,88 @@ namespace NetTopologySuite.Operation.Buffer
             /// <item><term>1</term><description>if DS1.seg is right of or above DS2.seg (DS1 &gt; DS2).</description></item>
             /// <item><term>0</term><description>if the segments are identical</description></item>
             /// </list>
-            /// Known Bugs:
-            /// <list type="bullet">
-            /// <item><description>The logic does not obey the <see cref="IComparable.CompareTo"/> contract.
-            /// This is acceptable for the intended usage, but may cause problems if used with some
-            /// utilities in the .Net standard library (e.g. <see cref="T:System.Collections.List.Sort()"/>.</description></item>
-            /// </list>
             /// </remarks>
             /// <param name="other">A DepthSegment</param>
             /// <returns>The comparison value</returns>
             public int CompareTo(DepthSegment other)
             {
-                /*
-                 * If segment envelopes do not overlap, then
-                 * can use standard segment lexicographic ordering.
-                 */
-                if (_upwardSeg.MinX >= other._upwardSeg.MaxX
-                    || _upwardSeg.MaxX <= other._upwardSeg.MinX
-                    || _upwardSeg.MinY >= other._upwardSeg.MaxY
-                    || _upwardSeg.MaxY <= other._upwardSeg.MinY)
+                var otherSeg = other._upwardSeg;
+
+                // If segments are disjoint in X, X values provides ordering.
+                // This is the most common case.
+                if (_upwardSeg.MinX > otherSeg.MaxX)
+                    return 1;
+                if (_upwardSeg.MaxX < otherSeg.MinX)
+                    return -1;
+
+                // The segments Y ranges should intersect since they lie on same stabbing line.
+                // But check for this and provide a result based on Y ordering
+                if (_upwardSeg.MinY > otherSeg.MaxY)
+                    return 1;
+                if (_upwardSeg.MaxY < otherSeg.MinY)
+                    return -1;
+
+                // Check if some segment point is left or right
+                // of the other segment in its Y extent.
+                int comp00 = ComparePointInYExtent(_upwardSeg.P0, otherSeg);
+                if (comp00 != 0) return comp00;
+                int comp01 = ComparePointInYExtent(_upwardSeg.P1, otherSeg);
+                if (comp01 != 0) return comp01;
+
+                // negate orientation for other/this checks
+                int comp10 = -ComparePointInYExtent(otherSeg.P0, _upwardSeg);
+                if (comp10 != 0) return comp10;
+                int comp11 = -ComparePointInYExtent(otherSeg.P1, _upwardSeg);
+                if (comp11 != 0) return comp11;
+
+                // If point checks in Y range are indeterminate,
+                // segments touch at a point
+                // and lie above and below that point, or are horizontal.
+                // Order according to their Y values.
+                // (The ordering in this case doesn't matter, it just has to be consistent)
+                if (_upwardSeg.MaxY > otherSeg.MaxY)
+                    return 1;
+                if (_upwardSeg.MaxY < otherSeg.MaxY)
+                    return -1;
+
+                // If both are horizontal order by X
+                if (_upwardSeg.IsHorizontal && otherSeg.IsHorizontal)
                 {
-                    return _upwardSeg.CompareTo(other._upwardSeg);
+                    if (_upwardSeg.MinX < otherSeg.MinX)
+                        return -1;
+                    if (_upwardSeg.MinX > otherSeg.MinX)
+                        return 1;
                 }
 
-                /*
-                 * Otherwise if envelopes overlap, use relative segment orientation.
-                 * 
-                 * Collinear segments should be evaluated by previous logic
-                 */
-                int orientIndex = _upwardSeg.OrientationIndex(other._upwardSeg);
-                if (orientIndex != 0) return orientIndex;
-
-                /*
-                 * If comparison between this and other is indeterminate,
-                 * try the opposite call order.
-                 * The sign of the result needs to be flipped
-                 */
-                orientIndex = -1 * other._upwardSeg.OrientationIndex(_upwardSeg);
-                if (orientIndex != 0) return orientIndex;
-
-                /*
-                 * If segment envelopes overlap and they are collinear,
-                 * since segments do not cross they must be equal.
-                 */
                 // assert: segments are equal
+                return 0;
+            }
+
+            /// <summary>
+            /// Compares a point to a segment for left/right position,
+            /// as long as the point lies within the segment Y extent.
+            /// Otherwise the point is not comparable.
+            /// If the point is not comparable or it lies on the segment
+            /// returns 0.
+            /// </summary>
+            private static int ComparePointInYExtent(Coordinate p, LineSegment seg)
+            {
+                // if point is comparable to segment
+                if (p.Y >= seg.MinY && p.Y <= seg.MaxY)
+                {
+                    // flip sign, since orientation and order relation are opposite
+                    switch (seg.OrientationIndex(p))
+                    {
+                        case 1:
+                            return -1;
+                        case -1:
+                            return 1;
+                    }
+
+                    // collinear, so indeterminate
+                }
+
+                // not computable
                 return 0;
             }
 
