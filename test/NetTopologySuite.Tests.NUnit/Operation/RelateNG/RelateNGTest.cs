@@ -186,6 +186,24 @@ namespace NetTopologySuite.Tests.NUnit.Operation.RelateNG
         }
 
         [Test]
+        public void TestEmptyPolygonPoint()
+        {
+            CheckRelate("POLYGON EMPTY", "POINT (1 1)", "FFFFFF0F2");
+        }
+
+        [Test]
+        public void TestPointEmptyPolygon()
+        {
+            CheckRelate("POINT (1 1)", "POLYGON EMPTY", "FF0FFFFF2");
+        }
+
+        [Test]
+        public void TestEmptyCollectionLine()
+        {
+            CheckRelate("GEOMETRYCOLLECTION EMPTY", "LINESTRING (1 1, 2 2)", "FFFFFF102");
+        }
+
+        [Test]
         public void TestLinesClosedEmpty()
         {
             const string a = "MULTILINESTRING ((0 0, 0 1), (0 1, 1 1, 1 0, 0 0))";
