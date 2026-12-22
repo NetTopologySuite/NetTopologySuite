@@ -43,6 +43,9 @@ namespace NetTopologySuite.LinearReferencing
         /// <para>
         /// The Z ordinate is interpolated from the Z-ordinates of the given points,
         /// if they are specified.</para>
+        /// <para>
+        /// If either point has an M ordinate, the M ordinate is interpolated in the same way
+        /// and a <see cref="CoordinateZM"/> is returned.</para>
         /// </remarks>
         /// <param name="p0">The first point of the line segment.</param>
         /// <param name="p1">The last point of the line segment.</param>
@@ -57,7 +60,13 @@ namespace NetTopologySuite.LinearReferencing
             double y = (p1.Y - p0.Y) * fraction + p0.Y;
             // interpolate Z value. If either input Z is NaN, result z will be NaN as well.
             double z = (p1.Z - p0.Z) * fraction + p0.Z;
-            return new CoordinateZ(x, y, z);
+            if (Coordinates.Measures(p0) == 0 && Coordinates.Measures(p1) == 0)
+                return new CoordinateZ(x, y, z);
+
+            // NTS-specific: JTS drops M here. CoordinateZM derives from CoordinateZ, so callers
+            // that expect a CoordinateZ still get one.
+            double m = (p1.M - p0.M) * fraction + p0.M;
+            return new CoordinateZM(x, y, z, m);
         }
 
         private int _componentIndex;
