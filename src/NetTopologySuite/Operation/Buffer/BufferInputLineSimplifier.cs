@@ -114,12 +114,13 @@ namespace NetTopologySuite.Operation.Buffer
              * This ensures that end caps are generated consistently.
              */
             int index = _isRing ? 0 : 1;
+            int end = _isRing ? _inputLine.Length : _inputLine.Length - 1;
 
             int midIndex = NextIndex(index);
             int lastIndex = NextIndex(midIndex);
 
             bool isChanged = false;
-            while (lastIndex < _inputLine.Length)
+            while (lastIndex < end)
             {
                 // test triple for shallow concavity
                 bool isMiddleVertexDeleted = false;
